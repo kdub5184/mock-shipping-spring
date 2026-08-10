@@ -22,8 +22,23 @@ public class ShippingController {
     public String health() { return "{\"status\":\"UP\",\"service\":\"mock-shipping-spring\"}"; }
 
     @GetMapping("/ship/quote")
-    public ResponseEntity<String> quote(@RequestParam double weight) throws Exception {
-        URI uri = URI.create(ratingBaseUrl + "/rate?weight=" + weight);
+    public ResponseEntity<String> quote(
+        @RequestParam double weight,
+        @RequestParam(required = false) String deliveryClassification
+    ) throws Exception {
+        DeliveryClassification classification = DeliveryClassification.STANDARD;
+        if (deliveryClassification != null) {
+            if (deliveryClassification.isBlank()) {
+                return ResponseEntity.badRequest().body("Invalid deliveryClassification");
+            }
+            try {
+                classification = DeliveryClassification.valueOf(deliveryClassification);
+            } catch (IllegalArgumentException ex) {
+                return ResponseEntity.badRequest().body("Invalid deliveryClassification");
+            }
+        }
+
+        URI uri = URI.create(ratingBaseUrl + "/rate?weight=" + weight + "&deliveryClassification=" + classification);
         HttpRequest request = HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(3)).GET().build();
         HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
         return ResponseEntity.status(response.statusCode()).body(response.body());
